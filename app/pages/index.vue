@@ -190,23 +190,34 @@ const steps = [
 const ICONS: Record<RideType, string> = { bike: '🏍️', auto: '🛺', mini: '🚗', sedan: '🚙', suv: '🚐', premium: '✨' }
 const iconFor = (t: RideType) => ICONS[t] ?? '🚗'
 
+function requireLogin(redirect: string): boolean {
+  if (userStore.isLoggedIn) return true
+  router.push({ path: '/auth/login', query: { redirect } })
+  return false
+}
+
 function goToRide(focus: 'pickup' | 'destination') {
+  const redirect = `/ride?focus=${focus}`
+  if (!requireLogin(redirect)) return
   const { pickup, destination } = bookingStore.current
   useTracking().rideSearchStarted(pickup?.city ?? null, destination?.city ?? null)
   router.push({ path: '/ride', query: { focus } })
 }
 
 function continueDraft() {
+  if (!requireLogin('/ride/options')) return
   router.push('/ride/options')
 }
 
 // The tile only opens the booking screen; the ride type is chosen on /ride/options,
 // which is where ride_type_selected is sent.
 function startRide(_ride: RideOption) {
+  if (!requireLogin('/ride')) return
   router.push('/ride')
 }
 
 function goToRideWithSaved(place: { id: string; label: string; address: string; type: string }) {
+  if (!requireLogin('/ride')) return
   const loc = findLocationForSavedPlace(place.address)
   if (loc) {
     bookingStore.setDestination(loc)

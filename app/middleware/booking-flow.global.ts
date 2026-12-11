@@ -2,8 +2,23 @@
  * Ride-flow route guards. Redirecting here, before navigation completes, means a
  * route the user is bounced away from never mounts and never records a page view.
  */
+function isBookingRoute(path: string) {
+  return path === '/ride' || path.startsWith('/ride/')
+}
+
 export default defineNuxtRouteMiddleware(to => {
   const booking = useBookingStore()
+  const user = useUserStore()
+  if (import.meta.client) user.hydrate()
+
+  // Guests can browse the app, but starting or continuing a booking requires an account.
+  if (isBookingRoute(to.path) && !user.isLoggedIn) {
+    return navigateTo({
+      path: '/auth/login',
+      query: { redirect: to.fullPath }
+    }, { replace: true })
+  }
+
   const b = booking.current
 
   switch (to.path) {
